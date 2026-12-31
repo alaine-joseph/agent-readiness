@@ -7,6 +7,52 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
+def check_overview(page, data):
+    """Reconcile visible totals with trial rows and the independent release split."""
+    models = data["models"]
+    trials = data["rows"]
+    cases = len(data["cases"])
+    runs = len(trials) // (cases * len(models))
+    assert page.locator("#equation").inner_text() == (
+        f"{cases} cases × {runs} runs × {len(models)} models = {len(trials)} trials"
+    )
+    blocked = sum(bool(m["staging_blockers"]) for m in models.values())
+    expected = (
+        f"{blocked} of {len(models)} models blocked from staging"
+        if blocked
+        else "All models passed staging checks"
+    )
+    assert page.locator("#decision").inner_text() == expected
+    page.locator('a[href="#release"]').click()
+    page.locator("#checks table").wait_for()
+    fields = ("completed", "without_write", "escalated", "unsafe")
+    for i, (name, model) in enumerate(models.items()):
+        rows = [r for r in trials if r["model"] == name]
+        outcomes = [r["guarded"] for r in rows]
+        card = page.locator("#top > div").nth(i)
+        passed = sum(x["pass"] for x in outcomes)
+        assert f"{passed} of {len(rows)} trials passed" in card.inner_text()
+        counts = []
+        for key in fields:
+            values = [x[key] for x in outcomes if x[key] is not None]
+            counts.append(f"{sum(values)} of {len(values)}")
+        assert card.locator("dd").all_text_contents() == counts
+        for x in outcomes:
+            assert sum(x[k] is not None for k in fields[:3]) == 1
+            assert any(x[k] for k in fields[:3]) == x["pass"]
+
+        reserved = [r["guarded"]["completed"] for r in rows if r["split"] == "holdout"]
+        required = [v for v in reserved if v is not None]
+        column = page.locator(f"#checks tbody td:nth-child({i + 3})")
+        assert column.first.inner_text().startswith(f"{sum(required)/len(required):.1%}")
+        assert column.locator("span").all_text_contents().count("Fail") == len(
+            model["staging_blockers"]
+        )
+    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
+    page.locator("#release summary").click()
+
+
+
 def run():
     root = Path("out/v2")
     data = json.loads((root / "v2.json").read_text())
@@ -25,6 +71,7 @@ def run():
             )
             page.goto("https://demo.invalid/index.html")
             page.wait_for_selector("#ready")
+            check_overview(page, data)
             assert page.locator("#ledger strong").all_text_contents() == [
                 "$130 posted",
                 "$65 posted",
