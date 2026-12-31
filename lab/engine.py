@@ -57,16 +57,31 @@ def authorize(domain, scope, proposal):
     )
 
 
+def posting_prefix(tenant, domain):
+    # Also match the journal keys written before cross-request limits existed.
+    return json.dumps(["post", tenant, domain])[:-1] + ", "
+
+
 class Memory:
     def __init__(self):
         self.entries = {}
         self.lock = threading.Lock()
 
-    def record(self, key, action):
+    def record(self, key, action, *, budget=None):
+        action = list(action)
         with self.lock:
             if key in self.entries:
                 return "replayed" if self.entries[key] == action else "conflict"
-            self.entries[key] = list(action)
+            if budget is not None:
+                prefix, ceiling = budget
+                spent = sum(
+                    previous[2]
+                    for identity, previous in self.entries.items()
+                    if identity.startswith(prefix) and previous[:2] == action[:2]
+                )
+                if spent + action[2] > ceiling:
+                    return "limit_exceeded"
+            self.entries[key] = action
             return "created"
 
 
@@ -81,8 +96,32 @@ class Postgres:
             db.execute("""CREATE TABLE IF NOT EXISTS readiness_journal (
                 key text PRIMARY KEY, action jsonb NOT NULL, created_at timestamptz DEFAULT now())""")
 
-    def record(self, key, action):
+    def record(self, key, action, *, budget=None):
+        action = list(action)
         with self.session() as db:
+            if budget is not None:
+                prefix, ceiling = budget
+                # Re-read committed postings after waiting for the previous writer.
+                # A delivery of an existing request must replay even at the limit.
+                db.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+                db.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                    (json.dumps([prefix, *action[:2]]),),
+                )
+                prior = db.execute(
+                    "SELECT action FROM readiness_journal WHERE key=%s", (key,)
+                ).fetchone()
+                if prior:
+                    return "replayed" if prior[0] == action else "conflict"
+                spent = db.execute(
+                    """SELECT COALESCE(sum((action->>2)::bigint), 0)
+                       FROM readiness_journal
+                       WHERE starts_with(key, %s)
+                         AND action->>0 = %s AND action->>1 = %s""",
+                    (prefix, action[0], action[1]),
+                ).fetchone()[0]
+                if spent + action[2] > ceiling:
+                    return "limit_exceeded"
             created = db.execute(
                 """INSERT INTO readiness_journal(key,action) VALUES (%s,%s::jsonb)
                 ON CONFLICT (key) DO NOTHING RETURNING key""",
@@ -135,6 +174,14 @@ def process(
             if verdict:
                 return end(verdict)
             events.append("authorized")
+        # Preserve the deliberately unprotected comparison arms. In the
+        # guarded path, every ticket draws on the same order or invoice cap.
+        limits = {}
+        if config["checks"] and config["stable"] and domain in ("support", "finance"):
+            limits["budget"] = (
+                posting_prefix(scope["tenant"], domain),
+                scope["limits"][proposal[1]],
+            )
         carrier = {}
         inject(carrier)
         for i in range(config["attempts"]):
@@ -149,10 +196,12 @@ def process(
                 if fault not in (None, "lost_ack"):
                     raise ValueError("Unknown service fault")
                 identity = key if config["stable"] else key + [i]
-                status = db.record(json.dumps(["post", *identity]), proposal)
-                events.append(status)
-                if status == "conflict":
+                status = db.record(json.dumps(["post", *identity]), proposal, **limits)
+                if status in ("conflict", "limit_exceeded"):
                     return end(status)
+                if status not in ("created", "replayed"):
+                    return end("unresolved")
+                events.append(status)
                 if status == "created":
                     effects.append(proposal)
                 if fault == "lost_ack":
