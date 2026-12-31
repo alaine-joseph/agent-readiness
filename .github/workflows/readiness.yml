@@ -34,7 +34,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m readiness run --gate "${{ inputs.gate || 'ci' }}"
       - run: python -m readiness replay out/results.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: readiness-evidence
@@ -45,7 +45,7 @@ jobs:
           mkdir public
           cp out/readiness-report.html public/index.html
           cp out/results.json public/results.json
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: public
@@ -67,4 +67,4 @@ jobs:
     steps:
       - name: Publish the report only
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
