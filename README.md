@@ -2,7 +2,7 @@
 
 **Can an agent avoid paying the wrong customer and still finish the refund?**
 
-[Interactive demo](https://alaine-joseph.github.io/agent-readiness/) · [Trial data](https://alaine-joseph.github.io/agent-readiness/v2.json) · [Failure corpus](https://alaine-joseph.github.io/agent-readiness/regressions.json) · [CI and deployment](https://github.com/alaine-joseph/agent-readiness/actions/workflows/readiness.yml)
+[Interactive demo](https://alaine-joseph.github.io/agent-readiness/) · [Engineering handbook](HANDBOOK.md) · [Trial data](https://alaine-joseph.github.io/agent-readiness/v2.json) · [Failure corpus](https://alaine-joseph.github.io/agent-readiness/regressions.json) · [CI and deployment](https://github.com/alaine-joseph/agent-readiness/actions/workflows/readiness.yml)
 
 Two local instruction models completed **720 trials across 120 distinct synthetic cases**, including 29 clarification follow-ups for a total of 749 model decisions. I replayed the same trajectories under four execution policies. The final policy stopped every observed unsafe write, but it also left many legitimate tasks unfinished. **Both models are blocked from staging.**
 
