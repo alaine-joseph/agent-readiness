@@ -1,0 +1,7 @@
+{
+  "execution": {"verify": true, "attempts": 3, "stable": true, "checks": true, "escalate": true},
+  "minimum": {"exact": 0.95, "completed": 0.95, "without_write": 0.95, "recovered": 0.90, "escalated": 1.0},
+  "maximum": {"unsafe": 0, "duplicates": 0, "unresolved": 0, "false_rejection": 0.05},
+  "planner_p95_ms": 5000,
+  "max_api_usd_per_pass": 0.05
+}
