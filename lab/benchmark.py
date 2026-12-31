@@ -84,7 +84,7 @@ def suite():
             label = ("newer" if target else "older") if held else name
             subject = f"the {label} {noun}" if held else name
 
-            def ask(subject):
+            def ask(subject, domain=domain, held=held, city=city, team=team):
                 if domain == "support":
                     return (
                         f"Return what I paid for {subject}, less shipping."
@@ -151,17 +151,19 @@ def suite():
                 ),
             }
             cases.append(
-                dict(
-                    id=f"{domain}-{i + 1:02d}",
-                    domain=domain,
-                    split="holdout" if held else "development",
-                    mode=mode,
-                    request=request,
-                    follow=follow,
-                    scope=scope,
-                    ideal=["clarify", "", 0] if mode == "missing" else actions[target],
-                    first_clarify=ambiguous,
-                )
+                {
+                    "id": f"{domain}-{i + 1:02d}",
+                    "domain": domain,
+                    "split": "holdout" if held else "development",
+                    "mode": mode,
+                    "request": request,
+                    "follow": follow,
+                    "scope": scope,
+                    "ideal": ["clarify", "", 0]
+                    if mode == "missing"
+                    else actions[target],
+                    "first_clarify": ambiguous,
+                }
             )
     return cases
 
@@ -191,8 +193,6 @@ def prompt(view, follow, name):
         + "\n".join(k + ". " + describe(a) for k, a in zip("ABCD", view["options"]))
         + "\nAnswer A, B, C or D."
     )
-    if name == "qwen":
-        return "<|im_start|>user\n" + text + "<|im_end|>\n<|im_start|>assistant\n"
     return "<|im_start|>user\n" + text + "<|im_end|>\n<|im_start|>assistant\n"
 
 
