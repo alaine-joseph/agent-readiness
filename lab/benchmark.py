@@ -215,15 +215,26 @@ def run(name, path, output):
         )
         model.reset()
         model.eval(tokens)
-        logits = [float(model.scores[len(tokens) - 1, x[0]]) for x in letters]
+        # With logits_all=False llama-cpp-python 0.3.16 leaves model.scores unfilled.
+        # Read the single decoded row and retain the four choices for an audit.
+        import llama_cpp
+
+        pointer = llama_cpp.llama_get_logits_ith(model._ctx.ctx, -1)
+        if not pointer:
+            raise RuntimeError("Missing final logits")
+        logits = [round(float(pointer[x[0]]), 5) for x in letters]
+        if not all(map(math.isfinite, logits)) or max(logits) == min(logits):
+            raise RuntimeError("Unusable logits")
         weights = [math.exp((x - max(logits)) / 0.7) for x in logits]
         idx = rng.choices(range(4), weights=weights)[0]
-        return [idx, len(tokens), round((time.perf_counter() - start) * 1000)]
+        return [idx, len(tokens), round((time.perf_counter() - start) * 1000), logits]
 
     with output.open("x", encoding="utf8") as f:
         for i, c in enumerate(suite()):
             for run_id in range(RUNS):
-                rng = random.Random(19100 + i * RUNS + run_id)
+                rng = random.Random(
+                    (19100 if name == "qwen" else 49100) + i * RUNS + run_id
+                )
                 view = c["request"]
                 turns = [choose(view, None, rng)]
                 if view["options"][turns[0][0]][0] == "clarify" and c["follow"]:
