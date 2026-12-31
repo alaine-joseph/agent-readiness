@@ -114,6 +114,14 @@ The runner refuses to overwrite existing captures. The JSONL format is `[scenari
 
 **Validation note.** An early pilot read an unpopulated score buffer. That pilot was discarded. The final runner reads the last decoded row directly. CI checks the evidence against the seeds and explicitly tests altered and empty score vectors.
 
+### Multiple tickets for the same payment
+
+A stable request ID protects against redelivery. A second ticket can carry a new ID for the same order. With checks and stable keys enabled, the simulator enforces a cumulative ceiling for each tenant and order or invoice. It reads the original lifetime limit in cents from the trusted service scope. The same request replays even at the ceiling. A new request that would exceed it returns `limit_exceeded`. Partial amounts can add up to the limit. Unrecognized journal responses stop as unresolved.
+
+Pass the same `Memory` instance or a shared `Postgres` journal to all related calls. Without a ledger argument, each call intentionally starts a fresh experiment. The protected PostgreSQL path serializes postings for the same resource and checks earlier journal entries in the insertion transaction. All writers must use these controls. The deliberately unsafe comparison policies belong in isolated test stores. This check assumes stable tenant and record identifiers and one currency. It cannot coordinate an external payment provider.
+
+[Regression tests](tests/test_posting_limits.py) exercise partial payments, concurrent tickets, tenant isolation, lost acknowledgements, handoff records and database reconnection. The historical 720 trials use a fresh ledger per trial and do not measure cross-ticket behavior.
+
 ### PostgreSQL and tracing
 
 Set `READINESS_TEST_DSN` to an isolated test database before running the tests to enable the two PostgreSQL integration tests. CI provides PostgreSQL 16. The journal creates `readiness_journal` and keeps synthetic rows between connections. Tests race 40 deliveries from eight workers, reopen the connection and check exact replay, changed-argument conflicts and handoff persistence. Use a disposable database. The simulated business effect is the journal insert. There is no atomicity guarantee for a separate external payment provider. The main benchmark uses fresh memory stores for policy isolation.

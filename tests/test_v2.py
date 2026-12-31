@@ -213,6 +213,13 @@ class DatabaseTests(unittest.TestCase):
     def test_persistent_receipt_and_handoff(self):
         for i, status in [(2, "posted"), (6, "escalated")]:
             case = {**CASES[i], "id": uuid.uuid4().hex}
+            # Each repeat of this test represents an independent customer.
+            tenant = uuid.uuid4().hex
+            case["scope"] = {
+                **case["scope"],
+                "tenant": tenant,
+                "owners": {k: tenant for k in case["scope"]["owners"]},
+            }
             first = score(case, oracle(case), GUARD, ledger=Postgres(DSN))
             second = score(case, oracle(case), GUARD, ledger=Postgres(DSN))
             self.assertEqual(first["status"], status)
