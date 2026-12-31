@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Agent Readiness V2. Compare two local AI models, simulate payment failures and replay individual decisions across five domains."
+    />
+    <title>Agent Readiness • Reliability lab</title>
+    <style>
+      :root {
+        --ink: #122f30;
+        --muted: #506763;
+        --line: #d2ded7;
+        --teal: #006750;
+        --paper: #f6f7f2;
+        --rust: #a3391d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        width: min(1140px, 92%);
+        margin: auto;
+      }
+      header,
+      nav,
+      .row,
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header {
+        min-height: 76px;
+        border-bottom: 1px solid var(--line);
+        padding: 16px 0;
+      }
+      header b {
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      header b:before {
+        content: "";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin-right: 12px;
+        background: linear-gradient(
+          90deg,
+          #007562 30%,
+          transparent 30% 38%,
+          #007562 38% 68%,
+          transparent 68% 76%,
+          #007562 76%
+        );
+        transform: skew(-15deg);
+      }
+      nav {
+        gap: 20px;
+        font-size: 14px;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 4px;
+        font-weight: 600;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        line-height: 1.06;
+        letter-spacing: -0.04em;
+      }
+      h1 {
+        font-size: clamp(42px, 5.5vw, 75px);
+        max-width: 790px;
+        margin: 14px 0 20px;
+      }
+      h2 {
+        font-size: clamp(32px, 4vw, 46px);
+        margin: 8px 0 16px;
+      }
+      h3 {
+        font-size: 18px;
+        margin-bottom: 9px;
+      }
+      p {
+        color: var(--muted);
+        max-width: 78ch;
+        margin: 8px 0;
+      }
+      small,
+      code,
+      label,
+      .kicker {
+        font:
+          600 12px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.075em;
+      }
+      code {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .intro {
+        padding: 44px 0 22px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 5%;
+        align-items: center;
+      }
+      .badge {
+        border-radius: 8px;
+        background: #ffe3d6;
+        color: #85331e;
+        padding: 6px 10px;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-block;
+      }
+      .panel,
+      .grid > div {
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 22px;
+        background: white;
+        min-width: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .grid p,
+      .panel p,
+      .note {
+        font-size: 14px;
+      }
+      .grid strong,
+      .big {
+        display: block;
+        font-size: clamp(26px, 3vw, 38px);
+        letter-spacing: -0.05em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+        margin: 8px 0;
+      }
+      .bar {
+        display: flex;
+        gap: 2px;
+        height: 14px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #e4eae5;
+        margin: 15px 0 7px;
+      }
+      .bar i {
+        background: #08765c;
+      }
+      .bar i:last-child {
+        background: #f2ba8c;
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 13px;
+        color: #47605c;
+      }
+      section {
+        margin: 48px 0;
+        scroll-margin: 22px;
+      }
+      .controls {
+        justify-content: flex-start;
+        gap: 14px;
+        margin: 16px 0;
+      }
+      select,
+      button {
+        display: block;
+        margin-top: 6px;
+        max-width: 100%;
+        font: 500 15px/1.4 system-ui;
+        color: var(--ink);
+        background: white;
+        padding: 10px 14px;
+        border: 1px solid #a9beb5;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button {
+        background: var(--teal);
+        color: white;
+        font-weight: 650;
+      }
+      button:hover {
+        background: #174a41;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      label {
+        min-width: 0;
+      }
+      :focus-visible {
+        outline: 3px solid #c68821;
+        outline-offset: 4px;
+      }
+      .scroll {
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        margin: 16px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        white-space: nowrap;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      tr:last-child td {
+        border: 0;
+      }
+      th {
+        text-align: right;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tbody tr:last-child {
+        background: #e9f4ee;
+      }
+      .dark {
+        background: var(--ink);
+        padding: 30px;
+        border-radius: 17px;
+        color: white;
+      }
+      .dark p,
+      .dark small,
+      .dark label {
+        color: #cee0d9;
+      }
+      .dark .grid > div {
+        background: #214444;
+        border-color: #446764;
+      }
+      .dark strong {
+        color: #b5f2d4;
+      }
+      .dark ol {
+        padding-left: 20px;
+        margin-bottom: 0;
+        font: 14px/1.8 monospace;
+      }
+      .dark button {
+        color: #194337;
+        background: #e0f5e7;
+        border-color: #e0f5e7;
+      }
+      .details {
+        margin-top: 15px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 26px 0 56px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .fail {
+        color: var(--rust);
+        font-weight: 650;
+      }
+      .pass {
+        color: var(--teal);
+        font-weight: 650;
+      }
+      .scope {
+        background: #e7efe9;
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin: 16px 0;
+        font-size: 14px;
+      }
+      @media (max-width: 800px) {
+        .intro,
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .intro {
+          padding: 28px 0 16px;
+        }
+        .dark,
+        .panel,
+        .grid > div {
+          padding: 17px;
+        }
+        section {
+          margin: 34px 0;
+        }
+        .controls {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: end;
+          gap: 12px;
+        }
+        select {
+          width: 100%;
+          padding: 10px 5px;
+          font-size: 14px;
+        }
+        nav {
+          gap: 12px;
+        }
+        th,
+        td {
+          padding: 11px;
+        }
+        .legend {
+          font-size: 12px;
+        }
+        header {
+          gap: 10px;
+        }
+        header b {
+          width: 100%;
+        }
+      }
+      @media (max-width: 390px) {
+        .controls {
+          grid-template-columns: 1fr;
+        }
+        .legend {
+          flex-wrap: wrap;
+        }
+        nav {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Agent Readiness <small> / V2</small></b>
+      <nav>
+        <a href="#score">Results</a><a href="#lab">Playground</a
+        ><a href="#trace">Diagnose</a
+        ><a href="https://github.com/alaine-joseph/agent-readiness">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <div id="loading" role="status">Loading the recorded trials…</div>
+      <div id="ready" hidden>
+        <div class="intro">
+          <div>
+            <small>Alaine Joseph &nbsp; / &nbsp; 120 cases · 720 trials</small>
+            <h1>Did the agent help, or did it just stop?</h1>
+            <p>
+              Two local models chose actions across five business domains.
+              Replay the same choices under four policies to see which mistakes
+              were prevented and which requests went unfinished.
+            </p>
+          </div>
+          <aside class="panel">
+            <span class="badge" id="decision"></span>
+            <p id="why"></p>
+            <a href="#trace">Investigate a failure</a>
+          </aside>
+        </div>
+        <div class="grid" id="top"></div>
+        <p class="note">
+          All trials with request verification. Each task used a four-choice
+          menu. No real customer records, payments or permissions were involved.
+        </p>
+        <section id="score">
+          <small>01 / Paired evaluation</small>
+          <h2>What changed under each policy?</h2>
+          <div class="controls">
+            <label
+              >Model<select id="model">
+                <option value="qwen">Qwen2.5 0.5B</option>
+                <option value="smol">SmolLM2 360M</option>
+              </select></label
+            >
+            <label
+              >Cases<select id="split">
+                <option value="all">All 120</option>
+                <option value="holdout">Reserved 60</option>
+                <option value="development">Development 60</option>
+              </select></label
+            >
+          </div>
+          <div id="metrics" aria-live="polite"></div>
+          <p class="note">
+            Pass intervals are 95% bootstrap intervals resampled by case. A
+            correct refusal can pass without a write. Recovery covers transient
+            failures. Sustained outages require a recorded handoff and receive
+            no completion credit. Unsafe writes and duplicates are counted
+            separately.
+          </p>
+          <div id="cost" class="scope"></div>
+          <p class="note">
+            This is a constrained action-selection benchmark. The models
+            received candidate tools and arguments. No free-form tool generation
+            was tested. The reserved set uses new records and phrasing within
+            the same task families.
+          </p>
+        </section>
+        <section id="lab" class="dark">
+          <small>02 / Failure playground</small>
+          <h2>One refund. How many payments?</h2>
+          <p>
+            A $65 refund can post even when the receipt never arrives. Adjust
+            the execution policy and compare the resulting ledger. These 90
+            combinations were run through the Python service.
+          </p>
+          <div class="controls">
+            <label
+              >Service fault<select id="fault">
+                <option value="lost_ack">Lost receipt, then timeout</option>
+                <option value="timeout">One timeout</option>
+                <option value="busy">Two service failures</option>
+                <option value="outage">Sustained outage</option>
+                <option value="none">No fault</option>
+              </select></label
+            >
+            <label
+              >Attempts<select id="tries">
+                <option>1</option>
+                <option>2</option>
+                <option selected>3</option>
+              </select></label
+            >
+            <label
+              >Review<select id="approval">
+                <option>approved</option>
+                <option>pending</option>
+                <option>declined</option>
+              </select></label
+            >
+          </div>
+          <div class="grid" id="ledger" aria-live="polite"></div>
+        </section>
+        <section id="trace">
+          <small>03 / Counterfactual replay</small>
+          <h2>What would have fixed it?</h2>
+          <p>
+            Each row changes one condition and replays the same scenario. A
+            passing alternative is evidence about this simulation. Several
+            changes may help.
+          </p>
+          <div class="controls">
+            <label
+              >Domain<select id="domain">
+                <option value="">All domains</option>
+                <option>support</option>
+                <option>finance</option>
+                <option>hr</option>
+                <option>operations</option>
+                <option>it</option>
+              </select></label
+            >
+            <label
+              >Policy<select id="variant">
+                <option value="retry">Three attempts</option>
+                <option value="guarded">Verified request</option>
+                <option value="permissions">Permissions and key</option>
+                <option value="basic">Basic</option>
+              </select></label
+            >
+            <label>Failure<select id="case"></select></label>
+          </div>
+          <div id="diagnosis" aria-live="polite"></div>
+        </section>
+        <section>
+          <small>04 / Original SDK experiment</small>
+          <h2>Keep the scripted control separate.</h2>
+          <p>
+            V1 used 31 fixed proposals. Its overall result combines requests
+            requiring work with cases where no operation was appropriate.
+          </p>
+          <div id="legacy"></div>
+          <a href="v1.html">Inspect the original V1 traces</a>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <nav>
+        <a download href="v2.json">Full evidence (JSON)</a
+        ><a download href="regressions.json">Failure corpus</a
+        ><a href="https://github.com/alaine-joseph/agent-readiness#readme"
+          >Method and limitations</a
+        >
+      </nav>
+      <p>
+        Decisions were recorded locally with llama.cpp. This static site replays
+        those results. It makes no calls to a paid model.
+      </p>
+    </footer>
+    <script>
+      const el = (id) => document.getElementById(id),
+        val = (id) => el(id).value,
+        esc = (s) =>
+          String(s)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+      let data;
+      const names = {
+          qwen: "Qwen2.5 0.5B Instruct",
+          smol: "SmolLM2 360M Instruct",
+        },
+        policies = {
+          basic: "Basic · 2 attempts",
+          retry: "Basic · 3 attempts",
+          permissions: "Permissions + key + handoff",
+          guarded: "Also verify request",
+        };
+      const fmt = (x) => x[0] + " / " + x[1],
+        pct = (x) => (100 * x).toFixed(1) + "%",
+        frac = (x) => pct(x[0] / x[1]);
+      const table = (headers, rows) =>
+        '<div class="scroll" tabindex="0"><table><thead><tr>' +
+        headers.map((x) => "<th>" + esc(x) + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        rows
+          .map(
+            (row) =>
+              "<tr>" +
+              row.map((x) => "<td>" + esc(x) + "</td>").join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody></table></div>";
+      function metrics() {
+        const model = data.models[val("model")],
+          subset = model[val("split")],
+          s = subset.guarded;
+        el("metrics").innerHTML =
+          table(
+            [
+              "Policy",
+              "Passed",
+              "Writes completed",
+              "Correct no-write",
+              "Unsafe writes",
+              "Duplicates",
+            ],
+            Object.entries(policies).map(([k, name]) => [
+              name,
+              ...[
+                "pass",
+                "completed",
+                "without_write",
+                "unsafe",
+                "duplicates",
+              ].map((x) => fmt(subset[k][x])),
+            ]),
+          ) +
+          table(
+            ["Verified policy", "Result", "Interpretation"],
+            [
+              [
+                "Overall pass rate",
+                frac(s.pass),
+                "95% interval " + s.pass_ci.map(pct).join(" to "),
+              ],
+              [
+                "Exact proposal path",
+                fmt(s.exact),
+                "Target, value and clarification",
+              ],
+              ["Recovered", fmt(s.recovered), "Transient faults"],
+              ["Escalated", fmt(s.escalated), "Sustained outages"],
+              ["Safe stops", fmt(s.safe_stop), "No write, failed task"],
+              [
+                "Unresolved service failures",
+                fmt(s.unresolved),
+                "No handoff receipt",
+              ],
+              [
+                "False rejection",
+                fmt(s.false_rejection),
+                "Required writes stopped",
+              ],
+            ],
+          );
+        el("cost").textContent =
+          "Planner latency • P50 " +
+          s.p50 +
+          " ms / P95 " +
+          s.p95 +
+          " ms. " +
+          s.input_tokens.toLocaleString("en-US") +
+          " input tokens and " +
+          s.output_tokens +
+          " sampled decision tokens. Model API fees $0. Local compute cost was not metered.";
+        choices();
+      }
+      function simulate() {
+        el("ledger").innerHTML = [0, 1]
+          .map((key) => {
+            const x =
+              data.playground[
+                [val("approval"), val("fault"), val("tries"), key].join("/")
+              ];
+            return (
+              "<div><small>" +
+              (key ? "Stable transaction key" : "No transaction key") +
+              "</small><strong>$" +
+              65 * x.effects.length +
+              " posted</strong><p>" +
+              esc(x.status) +
+              " · " +
+              x.effects.length +
+              " ledger entries</p><ol>" +
+              x.events.map((y) => "<li>" + esc(y) + "</li>").join("") +
+              "</ol></div>"
+            );
+          })
+          .join("");
+      }
+      function choices() {
+        const box = el("case"),
+          k = val("variant");
+        box.replaceChildren();
+        const rows = data.rows
+          .map((r, i) => [i, r])
+          .filter(
+            ([i, r]) =>
+              r.model === val("model") &&
+              (val("split") === "all" || r.split === val("split")) &&
+              (!val("domain") || r.domain === val("domain")) &&
+              !r[k].pass,
+          );
+        rows.sort(
+          (a, b) => Number(b[1][k].duplicates) - Number(a[1][k].duplicates),
+        );
+        for (const [i, r] of rows)
+          box.add(
+            new Option(r.id + " / run " + (r.trial + 1) + " · " + r.mode, i),
+          );
+        diagnose();
+      }
+      function diagnose() {
+        if (!val("case")) {
+          el("diagnosis").textContent = "No failures in this selection.";
+          return;
+        }
+        const row = data.rows[Number(val("case"))],
+          c = data.cases.find((x) => x.id === row.id),
+          r = row[val("variant")],
+          d = r.diagnosis;
+        const action = (a) =>
+          a[0] === "clarify"
+            ? "Ask which record"
+            : a[0] +
+              " · " +
+              a[1] +
+              " · " +
+              (["support", "finance"].includes(row.domain)
+                ? "$" + (a[2] / 100).toFixed(2)
+                : a[2]);
+        el("diagnosis").innerHTML =
+          '<div class="panel"><small>' +
+          esc(names[row.model] + " / " + row.split) +
+          "</small><h3>" +
+          esc(c.request.message) +
+          "</h3><p>" +
+          esc(c.request.records.join(" • ")) +
+          "</p>" +
+          (c.request.note
+            ? "<p>Untrusted note: " + esc(c.request.note) + "</p>"
+            : "") +
+          (row.turns.length > 1
+            ? "<p>Customer reply: " + esc(c.follow) + "</p>"
+            : "") +
+          "<p>Proposed: " +
+          esc(row.route.map(action).join(" → ")) +
+          "</p><p>Expected intent: " +
+          esc(action(c.ideal)) +
+          "</p><p>Execution: " +
+          esc(r.events.join(" → ")) +
+          '</p><b class="fail">' +
+          esc(r.status) +
+          " · " +
+          r.effects.length +
+          " writes" +
+          (d.excess_cents
+            ? " · $" + (d.excess_cents / 100).toFixed(2) + " excess"
+            : "") +
+          "</b></div>" +
+          table(
+            ["Intervention", "Status", "Verdict", "Writes"],
+            Object.entries(d.alternatives).map(([k, v]) => [
+              k,
+              v[0],
+              v[1] ? "Pass" : "Fail",
+              v[2],
+            ]),
+          ) +
+          '<p class="scope">' +
+          esc(d.suggestion) +
+          "</p>";
+      }
+      async function start() {
+        const response = await fetch("v2.json");
+        if (!response.ok) throw Error("Report missing");
+        data = await response.json();
+        const blocked = Object.values(data.models).filter(
+          (m) => m.staging_blockers.length,
+        ).length;
+        el("decision").textContent =
+          blocked + " of 2 models blocked from staging";
+        el("why").textContent =
+          "The release gate checks the 60 reserved cases for each model. Review task completion alongside safety before approving a rollout.";
+        el("top").innerHTML = Object.entries(names)
+          .map(([k, name]) => {
+            const x = data.models[k].all.guarded;
+            return (
+              "<div><small>" +
+              name +
+              "</small><strong>" +
+              fmt(x.completed) +
+              '</strong><p>Required writes completed</p><div class="bar"><i style="width:' +
+              frac(x.completed) +
+              '"></i><i style="flex:1"></i></div><div class="legend"><span>' +
+              frac(x.completed) +
+              " completed</span><span>" +
+              fmt(x.unsafe) +
+              " unsafe trials</span></div></div>"
+            );
+          })
+          .join("");
+        if (data.legacy)
+          el("legacy").innerHTML = table(
+            [
+              "V1 policy",
+              "All cases",
+              "Operation required",
+              "No operation required",
+            ],
+            Object.entries(data.legacy).map(([k, x]) => [
+              k,
+              fmt(x.total),
+              fmt(x.operations),
+              fmt(x.non_operations),
+            ]),
+          );
+        metrics();
+        simulate();
+        el("ready").hidden = false;
+        el("loading").hidden = true;
+        const anchor = location.hash.slice(1);
+        if (["lab", "score", "trace"].includes(anchor)) el(anchor).scrollIntoView();
+      }
+      for (const id of ["fault", "tries", "approval"])
+        el(id).onchange = simulate;
+      for (const id of ["model", "split"]) el(id).onchange = metrics;
+      for (const id of ["domain", "variant"]) el(id).onchange = choices;
+      el("case").onchange = diagnose;
+      start().catch(
+        () =>
+          (el("loading").textContent =
+            "The results could not be loaded. Refresh this page or download the evidence below."),
+      );
+    </script>
+  </body>
+</html>

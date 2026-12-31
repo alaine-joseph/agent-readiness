@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       gate:
-        description: Gate to enforce (scripted evidence always blocks staging)
+        description: Gate to enforce (agent staging checks held-out results)
         type: choice
         options: [ci, staging]
         default: ci
@@ -18,6 +18,20 @@ jobs:
   evaluate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: evaluator
+          POSTGRES_DB: sandbox
+          POSTGRES_PASSWORD: ephemeral-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evaluator -d sandbox"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      READINESS_TEST_DSN: postgresql://evaluator:ephemeral-test-only@localhost:5432/sandbox
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,11 +43,20 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             constraints.txt
-      - run: python -m pip install -r requirements.txt
+            lab/requirements.txt
+      - run: python -m pip install -r requirements.txt -r lab/requirements.txt
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
-      - run: python -m readiness run --gate "${{ inputs.gate || 'ci' }}"
+      - run: python -m readiness run --gate ci
       - run: python -m readiness replay out/results.json
+      - run: python -m lab.report
+      - name: Smoke test the report at five viewport widths
+        run: |
+          python -m pip install playwright==1.56.0
+          CHROME_BIN="$(command -v google-chrome)" python -m lab.browser_check
+      - name: Check agent eligibility on demand
+        if: inputs.gate == 'staging'
+        run: python -m lab.report --staging
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -43,7 +66,8 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           mkdir public
-          cp out/readiness-report.html public/index.html
+          cp out/v2/index.html out/v2/v2.json out/v2/regressions.json public/
+          cp out/readiness-report.html public/v1.html
           cp out/results.json public/results.json
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
