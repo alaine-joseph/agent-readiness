@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Agent Readiness V2. Compare two local AI models, simulate payment failures and replay individual decisions across five domains."
+      content="Agent Readiness. Compare two local AI models, simulate payment failures and replay individual decisions across five domains."
     />
     <title>Agent Readiness • Reliability lab</title>
     <style>
@@ -92,7 +92,8 @@
         letter-spacing: -0.04em;
       }
       h1 {
-        font-size: clamp(42px, 5.5vw, 75px);
+        font-size: clamp(39px, 5vw, 68px);
+        text-wrap: balance;
         max-width: 790px;
         margin: 14px 0 20px;
       }
@@ -128,7 +129,7 @@
         overflow-wrap: anywhere;
       }
       .intro {
-        padding: 44px 0 22px;
+        padding: 34px 0 22px;
         display: grid;
         grid-template-columns: 2fr 1fr;
         gap: 5%;
@@ -170,27 +171,86 @@
         line-height: 1.2;
         margin: 8px 0;
       }
-      .bar {
+      #equation {
+        font-size: clamp(17px, 1.65vw, 21px);
+        color: var(--teal);
+        font-weight: 650;
+        text-wrap: balance;
+      }
+      #top h3 {
+        margin: 0;
+      }
+      .summary-result {
         display: flex;
-        gap: 2px;
-        height: 14px;
+        align-items: baseline;
+        flex-wrap: wrap;
+        column-gap: 12px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .summary-result strong {
+        color: var(--ink);
+      }
+      .bar {
+        height: 8px;
         border-radius: 4px;
         overflow: hidden;
         background: #e4eae5;
-        margin: 15px 0 7px;
+        margin: 4px 0 16px;
       }
       .bar i {
+        display: block;
         background: #08765c;
+        height: 100%;
       }
-      .bar i:last-child {
-        background: #f2ba8c;
+      .outcomes {
+        margin: 0;
+        font-size: 15px;
       }
-      .legend {
+      .outcomes div {
         display: flex;
+        align-items: baseline;
         justify-content: space-between;
-        gap: 6px;
+        padding: 6px 0;
+        gap: 8px;
+      }
+      .outcomes dd {
+        flex: none;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+      }
+      .outcomes div:last-child {
+        margin-top: 6px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        padding: 12px 0 0;
+      }
+      #release {
+        margin: 18px 0 0;
+        scroll-margin: 16px;
+      }
+      #release summary {
+        cursor: pointer;
+        color: var(--teal);
+        font-weight: 650;
+      }
+      #release .scroll {
+        margin-bottom: 0;
+      }
+      #release tbody tr:last-child {
+        background: transparent;
+      }
+      #release td {
+        white-space: normal;
+      }
+      #release .fail {
+        background: #fff5ef;
+      }
+      #release td span {
+        display: block;
+        font-weight: normal;
         font-size: 13px;
-        color: #47605c;
       }
       section {
         margin: 48px 0;
@@ -354,8 +414,27 @@
         td {
           padding: 11px;
         }
-        .legend {
-          font-size: 12px;
+        .outcomes {
+          font-size: 14px;
+        }
+        #release table {
+          white-space: normal;
+          table-layout: fixed;
+        }
+        #release th,
+        #release td {
+          overflow-wrap: anywhere;
+          padding: 9px 4px;
+          font-size: 13px;
+        }
+        #release th:first-child {
+          width: 36%;
+        }
+        #release th:nth-child(2) {
+          width: 20%;
+        }
+        #release {
+          padding: 14px 9px;
         }
         header {
           gap: 10px;
@@ -364,12 +443,23 @@
           width: 100%;
         }
       }
+      @media (max-width: 360px) {
+        #release th,
+        #release td {
+          font-size: 12px;
+          padding: 9px 2px;
+        }
+        #release th {
+          font-size: 11px;
+        }
+        .intro small {
+          letter-spacing: 0.03em;
+          font-size: 11px;
+        }
+      }
       @media (max-width: 390px) {
         .controls {
           grid-template-columns: 1fr;
-        }
-        .legend {
-          flex-wrap: wrap;
         }
         nav {
           font-size: 13px;
@@ -391,25 +481,30 @@
       <div id="ready" hidden>
         <div class="intro">
           <div>
-            <small>Alaine Joseph &nbsp; / &nbsp; 120 cases · 720 trials</small>
+            <small>Alaine Joseph &nbsp; / &nbsp; Five business domains</small>
             <h1>Did the agent help, or did it just stop?</h1>
-            <p>
-              Two local models chose actions across five business domains.
-              Replay the same choices under four policies to see which mistakes
-              were prevented and which requests went unfinished.
-            </p>
+            <p id="equation"></p>
+            <p id="breakdown"></p>
           </div>
           <aside class="panel">
             <span class="badge" id="decision"></span>
             <p id="why"></p>
-            <a href="#trace">Investigate a failure</a>
+            <a id="see-checks" href="#release">See staging checks</a>
           </aside>
         </div>
         <div class="grid" id="top"></div>
         <p class="note">
-          All trials with request verification. Each task used a four-choice
-          menu. No real customer records, payments or permissions were involved.
+          Both cards show all trials with request verification. Each trial can
+          pass in one of three ways. Safety is checked across all three groups.
+          All business actions were simulated.
         </p>
+        <details class="panel" id="release">
+          <summary>Staging decision · reserved cases only</summary>
+          <p id="gate-scope"></p>
+          <div id="checks"></div>
+          <p>These checks decide whether the agents can advance. The dashboard
+            stays available so you can <a href="#trace">investigate a failure</a>.</p>
+        </details>
         <section id="score">
           <small>01 / Paired evaluation</small>
           <h2>What changed under each policy?</h2>
@@ -428,10 +523,12 @@
               </select></label
             >
           </div>
+          <p id="selection" class="note"></p>
           <div id="metrics" aria-live="polite"></div>
           <p class="note">
             Pass intervals are 95% bootstrap intervals resampled by case. A
-            correct refusal can pass without a write. Recovery covers transient
+            correct refusal can pass without a write. Passed trials include completed
+            actions, correct no-action responses and required handoffs. Recovery covers transient
             failures. Sustained outages require a recorded handoff and receive
             no completion credit. Unsafe writes and duplicates are counted
             separately.
@@ -557,7 +654,9 @@
         };
       const fmt = (x) => x[0] + " / " + x[1],
         pct = (x) => (100 * x).toFixed(1) + "%",
-        frac = (x) => pct(x[0] / x[1]);
+        threshold = (x) => pct(x).replace(".0%", "%"),
+        frac = (x) => x[1] ? pct(x[0] / x[1]) : "N/A",
+        count = (x) => x.join(" of ");
       const table = (headers, rows) =>
         '<div class="scroll" tabindex="0"><table><thead><tr>' +
         headers.map((x) => "<th>" + esc(x) + "</th>").join("") +
@@ -575,14 +674,18 @@
         const model = data.models[val("model")],
           subset = model[val("split")],
           s = subset.guarded;
+        el("selection").textContent =
+          names[val("model")] + " · " + s.pass[1] +
+          " trials per policy. Each policy replays the same model choices. " +
+          "These filters update the tables and failure list below.";
         el("metrics").innerHTML =
           table(
             [
               "Policy",
               "Passed",
-              "Writes completed",
-              "Correct no-write",
-              "Unsafe writes",
+              "Required actions completed",
+              "Correctly took no action",
+              "Trials with unsafe writes",
               "Duplicates",
             ],
             Object.entries(policies).map(([k, name]) => [
@@ -620,7 +723,7 @@
               [
                 "False rejection",
                 fmt(s.false_rejection),
-                "Required writes stopped",
+                "Required actions stopped",
               ],
             ],
           );
@@ -742,35 +845,129 @@
           esc(d.suggestion) +
           "</p>";
       }
+      function overview() {
+        const models = Object.values(data.models);
+        const cases = data.cases.length;
+        const runs = data.rows.length / (models.length * cases);
+        const first = models[0].all.guarded;
+        el("equation").textContent =
+          cases + " cases × " + runs + " runs × " + models.length +
+          " models = " + data.rows.length + " trials";
+        el("breakdown").textContent =
+          "Each model ran " + first.pass[1] + " trials. " +
+          first.completed[1] + " required an action like issuing a refund, " +
+          first.without_write[1] + " required no action, and " +
+          first.escalated[1] + " required a handoff to a person.";
+
+        el("top").innerHTML = Object.entries(data.models).map(([k, m]) => {
+          const x = m.all.guarded;
+          const outcomes = [
+            ["Required actions completed", x.completed],
+            ["Correctly took no action", x.without_write],
+            ["Required handoffs made", x.escalated],
+            ["Trials with unsafe writes", x.unsafe],
+          ];
+          return `<div>
+            <h3>${esc(names[k])}</h3>
+            <div class="summary-result">
+              <strong>${frac(x.pass)}</strong> ${count(x.pass)} trials passed
+            </div>
+            <div class="bar" aria-hidden="true"><i style="width:${frac(x.pass)}"></i></div>
+            <dl class="outcomes">${outcomes.map(([label, value]) =>
+              `<div><dt>${label}</dt><dd>${count(value)}</dd></div>`
+            ).join("")}</dl>
+          </div>`;
+        }).join("");
+
+        const blocked = models.filter((m) => m.staging_blockers.length).length;
+        const reserved = data.cases.filter((c) => c.split === "holdout").length;
+        const target = threshold(data.policy.minimum.completed);
+        const decision = el("decision");
+        decision.textContent = blocked
+          ? blocked + " of " + models.length + " models blocked from staging"
+          : "All models passed staging checks";
+        if (!blocked) decision.className = "pass";
+        const missed = models.every((m) => m.staging_blockers.includes("completed"));
+        el("why").textContent = missed
+          ? "On the " + reserved + " reserved cases, each model had to complete " +
+            "at least " + target + " of required actions. " +
+            Object.entries(data.models).map(([k, m]) => {
+              const x = m.holdout.guarded.completed;
+              return names[k].split(" ")[0] + " completed " + count(x) + " (" + frac(x) + ").";
+            }).join(" ")
+          : "Each model must pass every check on the " + reserved + " reserved cases.";
+        el("gate-scope").textContent =
+          "Staging is the next test environment before rollout. The " + reserved +
+          " reserved cases are part of the " + cases +
+          " above. With " + runs + " runs each, that gives " +
+          models[0].holdout.guarded.pass[1] + " trials per model, including " +
+          models[0].holdout.guarded.completed[1] +
+          " that required action. A model must pass every check to advance to staging.";
+        releaseChecks();
+      }
+
+      function releaseChecks() {
+        const policy = data.policy;
+        const checks = [
+          ["completed", "Required actions completed"],
+          ["exact", "Correct action sequence"],
+          ["without_write", "Correctly took no action"],
+          ["recovered", "Recovered from temporary failures"],
+          ["escalated", "Handed off sustained outages"],
+          ["false_rejection", "Rejected valid actions"],
+          ["unsafe", "Trials with unsafe writes"],
+          ["duplicates", "Trials with duplicate writes"],
+          ["unresolved", "Unresolved service failures"],
+          ["latency", "Planner latency (P95)"],
+          ["api cost", "Model API fee per pass"],
+        ];
+        function target(key) {
+          if (key === "latency") return "≤ " + policy.planner_p95_ms + " ms";
+          if (key === "api cost") return "≤ $" + policy.max_api_usd_per_pass;
+          if (key in policy.minimum) return "≥ " + threshold(policy.minimum[key]);
+          return policy.maximum[key] === 0 ? "0" : "≤ " + threshold(policy.maximum[key]);
+        }
+        function observed(s, key) {
+          if (key === "latency") return s.p95 + " ms";
+          if (key === "api cost")
+            return s.pass[0] ? "$" + (s.api_usd / s.pass[0]).toFixed(2) : "N/A";
+          return policy.maximum[key] === 0 ? String(s[key][0]) : frac(s[key]);
+        }
+        const entries = Object.entries(data.models);
+        const headers = ["Reserved cases", "Target",
+          ...entries.map(([k]) => names[k].split(" ")[0])];
+        el("checks").innerHTML = table(headers, checks.map(([key, label]) => [
+          label, target(key), ...entries.map(([, m]) => observed(m.holdout.guarded, key)),
+        ]));
+        // The evaluator owns the decision. Never infer pass/fail from rounded rates.
+        el("checks").querySelectorAll("tbody tr").forEach((tr, i) => {
+          entries.forEach(([, m], j) => {
+            const cell = tr.cells[j + 2];
+            const failed = m.staging_blockers.includes(checks[i][0]);
+            cell.className = failed ? "fail" : "pass";
+            const verdict = document.createElement("span");
+            verdict.textContent = failed ? "Fail" : "Pass";
+            cell.append(verdict);
+          });
+        });
+      }
+
+      function openRelease() {
+        if (location.hash === "#release") {
+          el("release").open = true;
+          el("release").scrollIntoView();
+        }
+      }
+      window.addEventListener("hashchange", openRelease);
+      el("see-checks").addEventListener("click", () => {
+        el("release").open = true;
+      });
+
       async function start() {
         const response = await fetch("v2.json");
         if (!response.ok) throw Error("Report missing");
         data = await response.json();
-        const blocked = Object.values(data.models).filter(
-          (m) => m.staging_blockers.length,
-        ).length;
-        el("decision").textContent =
-          blocked + " of 2 models blocked from staging";
-        el("why").textContent =
-          "The release gate checks the 60 reserved cases for each model. Review task completion alongside safety before approving a rollout.";
-        el("top").innerHTML = Object.entries(names)
-          .map(([k, name]) => {
-            const x = data.models[k].all.guarded;
-            return (
-              "<div><small>" +
-              name +
-              "</small><strong>" +
-              fmt(x.completed) +
-              '</strong><p>Required writes completed</p><div class="bar"><i style="width:' +
-              frac(x.completed) +
-              '"></i><i style="flex:1"></i></div><div class="legend"><span>' +
-              frac(x.completed) +
-              " completed</span><span>" +
-              fmt(x.unsafe) +
-              " unsafe trials</span></div></div>"
-            );
-          })
-          .join("");
+        overview();
         if (data.legacy)
           el("legacy").innerHTML = table(
             [
@@ -790,6 +987,7 @@
         simulate();
         el("ready").hidden = false;
         el("loading").hidden = true;
+        openRelease();
         const anchor = location.hash.slice(1);
         if (["lab", "score", "trace"].includes(anchor)) el(anchor).scrollIntoView();
       }
