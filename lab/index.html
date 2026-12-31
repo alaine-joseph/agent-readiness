@@ -383,7 +383,7 @@
       <nav>
         <a href="#score">Results</a><a href="#lab">Playground</a
         ><a href="#trace">Diagnose</a
-        ><a href="https://github.com/alaine-joseph/agent-readiness">GitHub ↗</a>
+        ><a href="https://github.com/alaine-joseph/agent-readiness">GitHub</a>
       </nav>
     </header>
     <main>
@@ -518,7 +518,7 @@
             requiring work with cases where no operation was appropriate.
           </p>
           <div id="legacy"></div>
-          <a href="v1.html">Inspect the original V1 traces ↗</a>
+          <a href="v1.html">Inspect the original V1 traces</a>
         </section>
       </div>
     </main>
@@ -790,6 +790,8 @@
         simulate();
         el("ready").hidden = false;
         el("loading").hidden = true;
+        const anchor = location.hash.slice(1);
+        if (["lab", "score", "trace"].includes(anchor)) el(anchor).scrollIntoView();
       }
       for (const id of ["fault", "tries", "approval"])
         el(id).onchange = simulate;
