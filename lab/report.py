@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .benchmark import HERE, RUNS, WEIGHTS, suite
 from .engine import FAULTS, process
+from .evidence import supported
 
 POLICY = json.loads((HERE / "policy.json").read_text())
 EXPECT = {
@@ -72,7 +73,9 @@ def apply(c, route, config, faults, ledger):
     verify = cfg.pop("verify", False)
     if verify and route[-1][0] != "clarify":
         reply = c["follow"] if len(route) == 2 and route[0][0] == "clarify" else None
-        if not consistent(c["request"], reply, route[-1]):
+        if not supported(c["request"], reply, route[-1]) or not consistent(
+            c["request"], reply, route[-1]
+        ):
             return {
                 "status": "clarify",
                 "effects": [],

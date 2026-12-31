@@ -6,6 +6,14 @@
 
 Two local instruction models completed **720 trials across 120 distinct synthetic cases**, including 29 clarification follow-ups for a total of 749 model decisions. I replayed the same trajectories under four execution policies. The final policy stopped every observed unsafe write, but it also left many legitimate tasks unfinished. **Both models are blocked from staging.**
 
+### What if the agent hallucinates?
+
+In a separate free-text experiment, the two models confirmed a refund **29 times in 40 replies** where the evidence did not establish success. More explicit instructions brought that to 24/40, with fewer correct confirmations too. A replay also exposed a withdrawal bug in the original verifier. The fix stopped all 30 observed writes after withdrawal in 60 stress trials.
+
+[Read the study and six case studies](research/README.md) · [Inspect all 96 replies](research/claims.jsonl) · [Run the analysis](research/audit.py)
+
+**A limitation worth testing.** A rule using the same narrow vocabulary solved all 120 original scenarios. This benchmark demonstrates execution controls. Establishing incremental model value needs a new set of independently written conversations.
+
 ### Try it in a minute
 
 1. In the [playground](https://alaine-joseph.github.io/agent-readiness/#lab), choose a lost receipt, three attempts and an approved refund. Compare the two ledgers. Switch to a sustained outage and check the handoff.
