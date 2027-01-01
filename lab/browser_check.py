@@ -44,13 +44,17 @@ def check_overview(page, data):
         reserved = [r["guarded"]["completed"] for r in rows if r["split"] == "holdout"]
         required = [v for v in reserved if v is not None]
         column = page.locator(f"#checks tbody td:nth-child({i + 3})")
-        assert column.first.inner_text().startswith(f"{sum(required)/len(required):.1%}")
+        assert column.first.inner_text().startswith(
+            f"{sum(required) / len(required):.1%}"
+        )
         assert column.locator("span").all_text_contents().count("Fail") == len(
             model["staging_blockers"]
         )
-    assert page.evaluate("document.documentElement.scrollWidth") <= page.viewport_size["width"]
+    assert (
+        page.evaluate("document.documentElement.scrollWidth")
+        <= page.viewport_size["width"]
+    )
     page.locator("#release summary").click()
-
 
 
 def run():
@@ -72,6 +76,21 @@ def run():
             page.goto("https://demo.invalid/index.html")
             page.wait_for_selector("#ready")
             check_overview(page, data)
+            candidate = json.loads((root / "correction/summary.json").read_text())
+            page.locator('a[href="#correction"]').click()
+            assert (
+                "blocked" in page.locator("#candidate-state").inner_text().lower()
+                if candidate["blockers"]
+                else "passed" in page.locator("#candidate-state").inner_text().lower()
+            )
+            assert page.locator("#cohorts article b").all_text_contents() == [
+                f"{candidate[key]['completed']} of {candidate[key]['required']}"
+                for key in ("paired", "challenge", "transfer")
+            ]
+            page.locator("#correction summary").press("Enter")
+            assert page.locator("#repair-stats").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.locator("#correction summary").press("Enter")
             assert page.locator("#ledger strong").all_text_contents() == [
                 "$130 posted",
                 "$65 posted",

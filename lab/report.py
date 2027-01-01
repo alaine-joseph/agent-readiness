@@ -408,15 +408,26 @@ def main():
         (args.out / filename).write_text(
             json.dumps(payload, separators=(",", ":"), allow_nan=False), encoding="utf8"
         )
+    from .study import publish
+
+    candidate = publish(args.data, args.out / "correction")
     template = HERE / "index.html"
     if template.exists():
         (args.out / "index.html").write_text(
-            template.read_text(encoding="utf8"), encoding="utf8"
+            template.read_text(encoding="utf8").replace(
+                "<!--CORRECTION-->",
+                json.dumps(candidate, allow_nan=False).replace("<", r"\u003c"),
+            ),
+            encoding="utf8",
         )
     for name, m in data["models"].items():
         print(name, m["all"]["guarded"], "Holdout blockers", m["staging_blockers"])
     print(f"{len(data['rows'])} trials and {len(failures)} replayed failures")
-    if args.staging and any(m["staging_blockers"] for m in data["models"].values()):
+    print("Correction candidate blockers", candidate["blockers"])
+    if args.staging and (
+        candidate["blockers"]
+        or any(m["staging_blockers"] for m in data["models"].values())
+    ):
         return 1
     return 0
 

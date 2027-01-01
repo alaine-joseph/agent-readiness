@@ -379,7 +379,29 @@
         margin: 16px 0;
         font-size: 14px;
       }
+      #correction {
+        background: var(--ink);
+        color: white;
+        border-radius: 17px;
+        margin: 26px 0;
+        padding: clamp(17px, 3vw, 36px);
+      }
+      #correction p, #correction small {
+        color: #d3e7df;
+        max-width: 85ch;
+      }
+      #correction a { color: #adf1d2; }
+      #correction h2 { font-size: clamp(29px, 3.5vw, 42px); }
+      #cohorts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+      #cohorts article { background: #214444; border: 1px solid #446764; border-radius: 12px; padding: 16px; }
+      #cohorts h3 { font-size: 16px; }
+      #cohorts b { color: #b5f2d4; font-size: 26px; }
+      #cohorts p { font-size: 14px; margin-bottom: 0; }
+      #correction summary { cursor: pointer; font-weight: 650; margin-top: 18px; }
+      #correction details p { font-size: 15px; }
+      #correction .row { gap: 8px; }
       @media (max-width: 800px) {
+        #cohorts { grid-template-columns: 1fr; }
         .intro,
         .grid {
           grid-template-columns: 1fr;
@@ -485,6 +507,7 @@
             <h1>Did the agent help, or did it just stop?</h1>
             <p id="equation"></p>
             <p id="breakdown"></p>
+            <a href="#correction">Compare the new correction loop ↓</a>
           </div>
           <aside class="panel">
             <span class="badge" id="decision"></span>
@@ -492,6 +515,7 @@
             <a id="see-checks" href="#release">See staging checks</a>
           </aside>
         </div>
+        <h3>Original models · request verification only</h3>
         <div class="grid" id="top"></div>
         <p class="note">
           Both cards show all trials with request verification. Each trial can
@@ -505,6 +529,26 @@
           <p>These checks decide whether the agents can advance. The dashboard
             stays available so you can <a href="#trace">investigate a failure</a>.</p>
         </details>
+        <section id="correction">
+          <div class="row"><small>New experiment / Verified correction</small><span class="badge" id="candidate-state"></span></div>
+          <h2>Can a rejected action be repaired?</h2>
+          <p id="gain"></p>
+          <div id="cohorts"></div>
+          <p id="action-source"></p>
+          <p id="rules-only"></p>
+          <details>
+            <summary>How the repair works and where it fails</summary>
+            <p>For a refund of $86 excluding $5 delivery, the correct amount is $81.
+              The agent checks the record, requests a revision when a live planner is available,
+              and accepts only a unique verified action. Permissions and approval still apply.</p>
+            <p id="repair-stats"></p>
+            <p>Example from the new requests: “Please reimburse order 8687 but keep the delivery fee.”
+              The parser could not verify the wording. It recorded a review request and issued no refund.
+              This counts as an incomplete action.</p>
+            <p id="candidate-blockers"></p>
+            <a href="https://github.com/alaine-joseph/agent-readiness#correction-study">Methods and replay commands</a>
+          </details>
+        </section>
         <section id="score">
           <small>01 / Paired evaluation</small>
           <h2>What changed under each policy?</h2>
@@ -632,6 +676,7 @@
         those results. It makes no calls to a paid model.
       </p>
     </footer>
+    <script type="application/json" id="candidate"><!--CORRECTION--></script>
     <script>
       const el = (id) => document.getElementById(id),
         val = (id) => el(id).value,
@@ -963,11 +1008,44 @@
         el("release").open = true;
       });
 
+      function correction() {
+        const s = JSON.parse(el("candidate").textContent);
+        const state = el("candidate-state");
+        state.textContent = s.blockers.length ? "Candidate blocked from staging" : "Candidate checks passed";
+        el("gain").textContent =
+          `The original agents completed ${s.baseline.completed} of ${s.paired.required} required actions. ` +
+          `Record-based rules repaired ${s.repaired} missed actions on replay. ` +
+          "Completion fell on new language. The three experiments below are scored separately.";
+        el("cohorts").innerHTML = [
+          ["Original replay", s.paired, "Recorded choices + rules"],
+          ["New scenarios", s.challenge, "Qwen2.5 1.5B + rules"],
+          ["New wording", s.transfer, "Fixed wrong proposal + rules"]
+        ].map(([title,x,source]) => `<article><h3>${title}</h3><b>${x.completed} of ${x.required}</b>
+          <p>Required actions completed (${frac([x.completed, x.required])})</p>
+          <p>${x.passed} of ${x.trials} trials passed · ${x.unsafe} unsafe · ${x.duplicates} duplicates</p>
+          <p>${source}</p></article>`).join("");
+        const a = s.ablation;
+        el("action-source").textContent =
+          `On the new scenarios, ${a.accepted} required actions succeeded on the first model choice, ` +
+          `${a.revised} after model revision and ${a["deterministic repair"]} through deterministic repair. ` +
+          `Another ${s.challenge.deferred} went to review.`;
+        el("rules-only").textContent =
+          `Without a model, the same rules produced identical outcomes on ${s.rules_only.same_outcomes} of ${s.challenge.trials} new scenarios. The rules alone completed ${s.rules_only.completed} of ${s.challenge.required} required actions.`;
+        const v = s.inference;
+        el("repair-stats").textContent =
+          `The new run called the model ${v.calls} times across ${v.requests} of ${s.challenge.trials} requests. ` +
+          `The rest stopped before inference. Planner P50 was ${v.p50_ms} ms and P95 was ${v.p95_ms} ms for requests that used the model.`;
+        el("candidate-blockers").textContent = s.blockers.length ?
+          "Failed checks include " + s.blockers.join(", ") + ". The original models are evaluated separately." :
+          "All correction checks passed on these synthetic cases.";
+      }
+
       async function start() {
         const response = await fetch("v2.json");
         if (!response.ok) throw Error("Report missing");
         data = await response.json();
         overview();
+        correction();
         if (data.legacy)
           el("legacy").innerHTML = table(
             [
@@ -989,7 +1067,7 @@
         el("loading").hidden = true;
         openRelease();
         const anchor = location.hash.slice(1);
-        if (["lab", "score", "trace"].includes(anchor)) el(anchor).scrollIntoView();
+        if (["lab", "score", "trace", "correction"].includes(anchor)) el(anchor).scrollIntoView();
       }
       for (const id of ["fault", "tries", "approval"])
         el(id).onchange = simulate;
