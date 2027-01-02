@@ -75,7 +75,15 @@ def run():
             )
             page.goto("https://demo.invalid/index.html")
             page.wait_for_selector("#ready")
-            check_overview(page, data)
+            research = page.locator("#research")
+            toggle = research.locator(":scope > summary")
+            assert not research.evaluate("(el) => el.open")
+            assert page.locator("#ready > :last-child").get_attribute("id") == "research"
+            assert page.locator("#ready > :first-child").get_attribute("id") == "correction"
+            assert not page.locator("#top").is_visible()
+            assert not page.locator("#legacy").is_visible()
+            assert not page.locator("#trace").is_visible()
+            assert page.locator("#candidate-state").is_visible()
             candidate = json.loads((root / "correction/summary.json").read_text())
             page.locator('a[href="#correction"]').click()
             assert (
@@ -83,7 +91,7 @@ def run():
                 if candidate["blockers"]
                 else "passed" in page.locator("#candidate-state").inner_text().lower()
             )
-            assert page.locator("#cohorts article b").all_text_contents() == [
+            assert page.locator("#cohorts article .count").all_text_contents() == [
                 f"{candidate[key]['completed']} of {candidate[key]['required']}"
                 for key in ("paired", "challenge", "transfer")
             ]
@@ -107,6 +115,16 @@ def run():
                     page.locator("#ledger strong").last.inner_text()
                     == f"${expected} posted"
                 )
+            page.locator('header a[href="#diagnose"]').click()
+            assert page.locator("#diagnose").is_visible()
+            assert not research.evaluate("(el) => el.open")
+            toggle.press("Enter")
+            assert page.locator("#legacy").is_visible()
+            check_overview(page, data)
+            toggle.press("Enter")
+            assert not page.locator("#top").is_visible()
+            page.locator('#diagnose a[href="#trace"]').click()
+            page.locator("#trace").wait_for()
             for name in ("smol", "qwen"):
                 page.select_option("#model", name)
                 page.select_option("#split", "holdout")
@@ -122,6 +140,13 @@ def run():
                     assert (
                         page.evaluate("document.documentElement.scrollWidth") <= width
                     )
+            for anchor in ("release", "score", "trace"):
+                page.goto("https://demo.invalid/index.html#" + anchor)
+                page.reload()
+                page.locator("#" + anchor).wait_for()
+                assert research.evaluate("(el) => el.open")
+                if anchor == "release":
+                    assert page.locator("#checks table").is_visible()
             assert not errors, errors
             print(f"Browser passed at {width}px")
             page.close()

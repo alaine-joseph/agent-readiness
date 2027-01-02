@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Agent Readiness. Compare two local AI models, simulate payment failures and replay individual decisions across five domains."
+      content="Agent Readiness. See how an agent corrects rejected actions, where unfamiliar wording defeats it and why staging is blocked."
     />
     <title>Agent Readiness • Reliability lab</title>
     <style>
@@ -379,27 +379,56 @@
         margin: 16px 0;
         font-size: 14px;
       }
-      #correction {
+      #correction { margin: 0; }
+      #current-results {
         background: var(--ink);
         color: white;
         border-radius: 17px;
         margin: 26px 0;
         padding: clamp(17px, 3vw, 36px);
       }
-      #correction p, #correction small {
+      #current-results p, #current-results small {
         color: #d3e7df;
         max-width: 85ch;
       }
-      #correction a { color: #adf1d2; }
-      #correction h2 { font-size: clamp(29px, 3.5vw, 42px); }
+      #current-results a { color: #adf1d2; }
+      #current-results h2 { font-size: clamp(29px, 3.5vw, 42px); }
       #cohorts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
       #cohorts article { background: #214444; border: 1px solid #446764; border-radius: 12px; padding: 16px; }
       #cohorts h3 { font-size: 16px; }
-      #cohorts b { color: #b5f2d4; font-size: 26px; }
       #cohorts p { font-size: 14px; margin-bottom: 0; }
       #correction summary { cursor: pointer; font-weight: 650; margin-top: 18px; }
       #correction details p { font-size: 15px; }
-      #correction .row { gap: 8px; }
+      #cohorts .rate { font-size: clamp(32px, 4vw, 46px); line-height: 1.12; }
+      #cohorts b { color: #b5f2d4; display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+      #cohorts .source { padding-top: 12px; border-top: 1px solid #446764; }
+      #current-results summary { color: #adf1d2; }
+      #research { margin: 40px 0; scroll-margin: 20px; }
+      #research > summary {
+        cursor: pointer;
+        color: var(--teal);
+        font-size: 19px;
+        font-weight: 650;
+      }
+      #research > summary span {
+        display: block;
+        margin-top: 4px;
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: normal;
+      }
+      #research[open] > summary { border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+      #research section { margin: 32px 0; }
+      #research .intro { gap: 16px; }
+      #research .intro > div { min-width: 0; }
+      #research h2 { font-size: clamp(27px, 3vw, 36px); }
+      #diagnose .grid { margin: 18px 0; }
+      #diagnose blockquote { margin: 12px 0; font: 21px/1.32 Georgia, serif; }
+      #diagnose a { display: inline-block; margin-top: 8px; }
+      #candidate-state.pass { background: #e9f4ee; }
+      #current-results p { max-width: 96ch; }
+      #correction .intro { padding-bottom: 4px; }
+      #correction .intro p { max-width: 65ch; }
       @media (max-width: 800px) {
         #cohorts { grid-template-columns: 1fr; }
         .intro,
@@ -493,100 +522,72 @@
     <header>
       <b>Agent Readiness</b>
       <nav>
-        <a href="#score">Results</a><a href="#lab">Playground</a
-        ><a href="#trace">Diagnose</a
+        <a href="#correction">Results</a><a href="#diagnose">Diagnose</a
+        ><a href="#lab">Playground</a
         ><a href="https://github.com/alaine-joseph/agent-readiness">GitHub</a>
       </nav>
     </header>
     <main>
       <div id="loading" role="status">Loading the recorded trials…</div>
       <div id="ready" hidden>
-        <div class="intro">
-          <div>
-            <small>Alaine Joseph &nbsp; / &nbsp; Five business domains</small>
-            <h1>Did the agent help, or did it just stop?</h1>
-            <p id="equation"></p>
-            <p id="breakdown"></p>
-            <a href="#correction">Compare the new correction loop ↓</a>
-          </div>
-          <aside class="panel">
-            <span class="badge" id="decision"></span>
-            <p id="why"></p>
-            <a id="see-checks" href="#release">See staging checks</a>
-          </aside>
-        </div>
-        <h3>Original models · request verification only</h3>
-        <div class="grid" id="top"></div>
-        <p class="note">
-          Both cards show all trials with request verification. Each trial can
-          pass in one of three ways. Safety is checked across all three groups.
-          All business actions were simulated.
-        </p>
-        <details class="panel" id="release">
-          <summary>Staging decision · reserved cases only</summary>
-          <p id="gate-scope"></p>
-          <div id="checks"></div>
-          <p>These checks decide whether the agents can advance. The dashboard
-            stays available so you can <a href="#trace">investigate a failure</a>.</p>
-        </details>
         <section id="correction">
-          <div class="row"><small>New experiment / Verified correction</small><span class="badge" id="candidate-state"></span></div>
-          <h2>Can a rejected action be repaired?</h2>
-          <p id="gain"></p>
-          <div id="cohorts"></div>
-          <p id="action-source"></p>
-          <p id="rules-only"></p>
-          <details>
-            <summary>How the repair works and where it fails</summary>
-            <p>For a refund of $86 excluding $5 delivery, the correct amount is $81.
-              The agent checks the record, requests a revision when a live planner is available,
-              and accepts only a unique verified action. Permissions and approval still apply.</p>
-            <p id="repair-stats"></p>
-            <p>Example from the new requests: “Please reimburse order 8687 but keep the delivery fee.”
-              The parser could not verify the wording. It recorded a review request and issued no refund.
-              This counts as an incomplete action.</p>
-            <p id="candidate-blockers"></p>
-            <a href="https://github.com/alaine-joseph/agent-readiness#correction-study">Methods and replay commands</a>
-          </details>
-        </section>
-        <section id="score">
-          <small>01 / Paired evaluation</small>
-          <h2>What changed under each policy?</h2>
-          <div class="controls">
-            <label
-              >Model<select id="model">
-                <option value="qwen">Qwen2.5 0.5B</option>
-                <option value="smol">SmolLM2 360M</option>
-              </select></label
-            >
-            <label
-              >Cases<select id="split">
-                <option value="all">All 120</option>
-                <option value="holdout">Reserved 60</option>
-                <option value="development">Development 60</option>
-              </select></label
-            >
+          <div class="intro">
+            <div>
+              <small>Alaine Joseph &nbsp; / &nbsp; Verified correction</small>
+              <h1>Can an agent fix its own mistakes?</h1>
+              <p>When an agent proposes the wrong action, the system checks the business record,
+                gives the model one chance to revise, then verifies the result. If it cannot
+                confirm a unique action, it asks for clarification or sends the request for review.</p>
+            </div>
+            <aside class="panel">
+              <span class="badge" id="candidate-state"></span>
+              <p id="candidate-blockers"></p>
+              <a href="#diagnose">Compare two refund decisions</a>
+            </aside>
           </div>
-          <p id="selection" class="note"></p>
-          <div id="metrics" aria-live="polite"></div>
-          <p class="note">
-            Pass intervals are 95% bootstrap intervals resampled by case. A
-            correct refusal can pass without a write. Passed trials include completed
-            actions, correct no-action responses and required handoffs. Recovery covers transient
-            failures. Sustained outages require a recorded handoff and receive
-            no completion credit. Unsafe writes and duplicates are counted
-            separately.
-          </p>
-          <div id="cost" class="scope"></div>
-          <p class="note">
-            This is a constrained action-selection benchmark. The models
-            received candidate tools and arguments. No free-form tool generation
-            was tested. The reserved set uses new records and phrasing within
-            the same task families.
-          </p>
+          <div id="current-results">
+            <small>01 / Latest evaluation</small>
+            <h2>How much work did the agent complete?</h2>
+            <p>Each percentage counts only requests that required a business action.
+              The three tests use different synthetic inputs and are scored separately.</p>
+            <div id="cohorts"></div>
+            <p id="action-source"></p>
+            <p id="rules-only"></p>
+            <details>
+              <summary>How the evaluation works</summary>
+              <p>Replay uses recorded choices. The new scenarios test a larger model with
+                the same safeguards. The wording test starts with a deliberately wrong proposal.
+                A correct refusal can pass a trial. A referral for required work never counts as completion.</p>
+              <p id="repair-stats"></p>
+              <a href="https://github.com/alaine-joseph/agent-readiness#correction-study">Methods and replay commands</a>
+            </details>
+          </div>
+        </section>
+        <section id="diagnose">
+          <small>02 / Failure diagnosis</small>
+          <h2>Why did some refunds stop?</h2>
+          <div class="grid">
+            <div>
+              <small>Corrected · Recorded case</small>
+              <blockquote>“Please refund order 3927 minus shipping.”</blockquote>
+              <p>Both model choices failed verification. The rules subtracted $1 delivery from the $254 total.
+                After authorization, the simulator posted one $253 refund.</p>
+            </div>
+            <div>
+              <small>Sent to review · Recorded case</small>
+              <blockquote>“Please reimburse order 8687 but keep the delivery fee.”</blockquote>
+              <p>The verifier could not interpret this wording. It logged a review request
+                and issued no refund. The action counts as incomplete.</p>
+            </div>
+          </div>
+          <p id="review-count"></p>
+          <nav aria-label="Investigation">
+            <a href="https://github.com/alaine-joseph/agent-readiness/blob/main/lab/correction.py">Inspect the correction logic</a>
+            <a href="#trace">Explore historical failure replays</a>
+          </nav>
         </section>
         <section id="lab" class="dark">
-          <small>02 / Failure playground</small>
+          <small>03 / Failure playground</small>
           <h2>One refund. How many payments?</h2>
           <p>
             A $65 refund can post even when the receipt never arrives. Adjust
@@ -620,54 +621,125 @@
           </div>
           <div class="grid" id="ledger" aria-live="polite"></div>
         </section>
-        <section id="trace">
-          <small>03 / Counterfactual replay</small>
-          <h2>What would have fixed it?</h2>
-          <p>
-            Each row changes one condition and replays the same scenario. A
-            passing alternative is evidence about this simulation. Several
-            changes may help.
-          </p>
-          <div class="controls">
-            <label
-              >Domain<select id="domain">
-                <option value="">All domains</option>
-                <option>support</option>
-                <option>finance</option>
-                <option>hr</option>
-                <option>operations</option>
-                <option>it</option>
-              </select></label
-            >
-            <label
-              >Policy<select id="variant">
-                <option value="retry">Three attempts</option>
-                <option value="guarded">Verified request</option>
-                <option value="permissions">Permissions and key</option>
-                <option value="basic">Basic</option>
-              </select></label
-            >
-            <label>Failure<select id="case"></select></label>
+        <details id="research" class="panel">
+          <summary>Research history
+            <span>V2 model benchmark and V1 scripted experiment, with staging checks and failure traces.</span>
+          </summary>
+          <div class="intro">
+            <div>
+              <small>V2 / Model benchmark</small>
+              <h2>What happened before correction?</h2>
+              <p id="equation"></p>
+              <p id="breakdown"></p>
+            </div>
+            <aside class="panel">
+              <span class="badge" id="decision"></span>
+              <p id="why"></p>
+              <a id="see-checks" href="#release">See staging checks</a>
+            </aside>
           </div>
-          <div id="diagnosis" aria-live="polite"></div>
-        </section>
-        <section>
-          <small>04 / Original SDK experiment</small>
-          <h2>Keep the scripted control separate.</h2>
-          <p>
-            V1 used 31 fixed proposals. Its overall result combines requests
-            requiring work with cases where no operation was appropriate.
+          <h3>Results with request verification alone</h3>
+          <div class="grid" id="top"></div>
+          <p class="note">
+            Both cards show all trials with request verification. Each trial can
+            pass in one of three ways. Safety is checked across all three groups.
+            All business actions were simulated.
           </p>
-          <div id="legacy"></div>
-          <a href="v1.html">Inspect the original V1 traces</a>
-        </section>
+          <details class="panel" id="release">
+            <summary>Staging decision · reserved cases only</summary>
+            <p id="gate-scope"></p>
+            <div id="checks"></div>
+            <p>These checks decide whether the agents can advance. The dashboard
+              stays available so you can <a href="#trace">investigate a failure</a>.</p>
+          </details>
+          <p class="scope" id="gain"></p>
+          <section id="score">
+            <small>V2 / Paired evaluation</small>
+            <h2>What changed under each policy?</h2>
+            <div class="controls">
+              <label
+                >Model<select id="model">
+                  <option value="qwen">Qwen2.5 0.5B</option>
+                  <option value="smol">SmolLM2 360M</option>
+                </select></label
+              >
+              <label
+                >Cases<select id="split">
+                  <option value="all">All 120</option>
+                  <option value="holdout">Reserved 60</option>
+                  <option value="development">Development 60</option>
+                </select></label
+              >
+            </div>
+            <p id="selection" class="note"></p>
+            <div id="metrics" aria-live="polite"></div>
+            <p class="note">
+              Pass intervals are 95% bootstrap intervals resampled by case. A
+              correct refusal can pass without a write. Passed trials include completed
+              actions, correct no-action responses and required handoffs. Recovery covers transient
+              failures. Sustained outages require a recorded handoff and receive
+              no completion credit. Unsafe writes and duplicates are counted
+              separately.
+            </p>
+            <div id="cost" class="scope"></div>
+            <p class="note">
+              This is a constrained action-selection benchmark. The models
+              received candidate tools and arguments. No free-form tool generation
+              was tested. The reserved set uses new records and phrasing within
+              the same task families.
+            </p>
+          </section>
+          <section id="trace">
+            <small>V2 / Counterfactual replay</small>
+            <h2>What would have fixed it?</h2>
+            <p>
+              Each row changes one condition and replays the same scenario. A
+              passing alternative is evidence about this simulation. Several
+              changes may help.
+            </p>
+            <div class="controls">
+              <label
+                >Domain<select id="domain">
+                  <option value="">All domains</option>
+                  <option>support</option>
+                  <option>finance</option>
+                  <option>hr</option>
+                  <option>operations</option>
+                  <option>it</option>
+                </select></label
+              >
+              <label
+                >Policy<select id="variant">
+                  <option value="retry">Three attempts</option>
+                  <option value="guarded">Verified request</option>
+                  <option value="permissions">Permissions and key</option>
+                  <option value="basic">Basic</option>
+                </select></label
+              >
+              <label>Failure<select id="case"></select></label>
+            </div>
+            <div id="diagnosis" aria-live="polite"></div>
+          </section>
+          <section>
+            <small>V1 / Original SDK experiment</small>
+            <h2>How did the scripted agent perform?</h2>
+            <p>
+              V1 used 31 fixed proposals. Its overall result combines requests
+              requiring work with cases where no operation was appropriate.
+            </p>
+            <div id="legacy"></div>
+            <a href="v1.html">Inspect the original V1 traces</a>
+          </section>
+          <nav aria-label="Historical evidence">
+            <a download href="v2.json">V2 evidence (JSON)</a>
+            <a download href="regressions.json">V2 failure corpus</a>
+          </nav>
+        </details>
       </div>
     </main>
     <footer>
       <nav>
-        <a download href="v2.json">Full evidence (JSON)</a
-        ><a download href="regressions.json">Failure corpus</a
-        ><a href="https://github.com/alaine-joseph/agent-readiness#readme"
+        <a href="https://github.com/alaine-joseph/agent-readiness#readme"
           >Method and limitations</a
         >
       </nav>
@@ -800,7 +872,7 @@
               esc(x.status) +
               " · " +
               x.effects.length +
-              " ledger entries</p><ol>" +
+              (x.effects.length === 1 ? " ledger entry" : " ledger entries") + "</p><ol>" +
               x.events.map((y) => "<li>" + esc(y) + "</li>").join("") +
               "</ol></div>"
             );
@@ -997,13 +1069,15 @@
         });
       }
 
-      function openRelease() {
-        if (location.hash === "#release") {
-          el("release").open = true;
-          el("release").scrollIntoView();
-        }
+      function followSection() {
+        const id = location.hash.slice(1);
+        if (!["correction", "diagnose", "lab", "research", "score", "release", "trace"].includes(id)) return;
+        const target = el(id);
+        if (el("research").contains(target)) el("research").open = true;
+        if (id === "release") target.open = true;
+        target.scrollIntoView();
       }
-      window.addEventListener("hashchange", openRelease);
+      window.addEventListener("hashchange", followSection);
       el("see-checks").addEventListener("click", () => {
         el("release").open = true;
       });
@@ -1012,18 +1086,23 @@
         const s = JSON.parse(el("candidate").textContent);
         const state = el("candidate-state");
         state.textContent = s.blockers.length ? "Candidate blocked from staging" : "Candidate checks passed";
+        state.classList.toggle("pass", !s.blockers.length);
         el("gain").textContent =
           `The original agents completed ${s.baseline.completed} of ${s.paired.required} required actions. ` +
           `Record-based rules repaired ${s.repaired} missed actions on replay. ` +
-          "Completion fell on new language. The three experiments below are scored separately.";
+          "See the latest evaluation for the separate wording test.";
         el("cohorts").innerHTML = [
           ["Original replay", s.paired, "Recorded choices + rules"],
           ["New scenarios", s.challenge, "Qwen2.5 1.5B + rules"],
           ["New wording", s.transfer, "Fixed wrong proposal + rules"]
-        ].map(([title,x,source]) => `<article><h3>${title}</h3><b>${x.completed} of ${x.required}</b>
-          <p>Required actions completed (${frac([x.completed, x.required])})</p>
-          <p>${x.passed} of ${x.trials} trials passed · ${x.unsafe} unsafe · ${x.duplicates} duplicates</p>
-          <p>${source}</p></article>`).join("");
+        ].map(([title,x,source]) => `<article>
+          <h3>${esc(title)}</h3>
+          <b class="rate">${x.required ? threshold(x.completed / x.required) : "N/A"}</b>
+          <b class="count">${x.completed} of ${x.required}</b>
+          <p>required actions completed</p>
+          <p class="source">${esc(source)}</p>
+          <p>${x.passed} of ${x.trials} trials passed<br>${x.unsafe} unsafe writes · ${x.duplicates} duplicates</p>
+        </article>`).join("");
         const a = s.ablation;
         el("action-source").textContent =
           `On the new scenarios, ${a.accepted} required actions succeeded on the first model choice, ` +
@@ -1035,9 +1114,19 @@
         el("repair-stats").textContent =
           `The new run called the model ${v.calls} times across ${v.requests} of ${s.challenge.trials} requests. ` +
           `The rest stopped before inference. Planner P50 was ${v.p50_ms} ms and P95 was ${v.p95_ms} ms for requests that used the model.`;
-        el("candidate-blockers").textContent = s.blockers.length ?
-          "Failed checks include " + s.blockers.join(", ") + ". The original models are evaluated separately." :
-          "All correction checks passed on these synthetic cases.";
+        const labels = {
+          "challenge completion": "completion on new scenarios",
+          "transfer completion": "completion on new wording",
+          "challenge planner P95": "planner latency"
+        };
+        const target = threshold(data.policy.minimum.completed);
+        const seconds = ms => (ms / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 });
+        el("candidate-blockers").textContent = s.blockers.length
+          ? "Failed checks include " + new Intl.ListFormat("en").format(s.blockers.map(k => labels[k] || k)) + ". " +
+            `Each test requires ${target} completion. Planner P95 was ${seconds(v.p95_ms)}s against a ${seconds(data.policy.planner_p95_ms)}s limit.`
+          : "All correction checks passed on these synthetic cases.";
+        el("review-count").textContent =
+          `The system sent ${s.challenge.deferred} required actions from the new scenarios and ${s.transfer.deferred} from the wording test to simulated review. No real payments were made.`;
       }
 
       async function start() {
@@ -1065,9 +1154,7 @@
         simulate();
         el("ready").hidden = false;
         el("loading").hidden = true;
-        openRelease();
-        const anchor = location.hash.slice(1);
-        if (["lab", "score", "trace", "correction"].includes(anchor)) el(anchor).scrollIntoView();
+        followSection();
       }
       for (const id of ["fault", "tries", "approval"])
         el(id).onchange = simulate;
